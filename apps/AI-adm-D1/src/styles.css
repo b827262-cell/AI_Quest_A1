@@ -863,3 +863,23 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--bor
 .exam-snapshot-status-failed { background: #fee2e2; color: #b42318; }
 .exam-snapshot-status-not_started { background: #e2e8f0; color: #475569; }
 .exam-snapshot-status-unavailable { background: #f1f5f9; color: #334155; border: 1px dashed #94a3b8; }
+
+/* 學生提問分析（R25）: KPI cards + pure-CSS daily trend bars. */
+.qa-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0 0 18px; }
+.qa-kpi-card { display: flex; flex-direction: column; gap: 4px; }
+.qa-kpi-value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 0; }
+.qa-trend-chart { display: flex; align-items: flex-end; gap: 8px; overflow-x: auto; min-height: 180px; padding: 8px 0; }
+.qa-trend-column { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 34px; }
+.qa-trend-bar-stack { display: flex; flex-direction: column; justify-content: flex-end; height: 140px; width: 26px; border-radius: 4px 4px 0 0; overflow: hidden; background: #f1f5f9; }
+.qa-trend-bar { width: 100%; }
+.qa-trend-bar-google { background: #2563eb; }
+.qa-trend-bar-api { background: #0d9488; }
+.qa-trend-total { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.qa-trend-date { font-size: 11px; color: #64748b; white-space: nowrap; }
+.qa-legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 2px; vertical-align: baseline; }
+.qa-legend-google { background: #2563eb; }
+.qa-legend-api { background: #0d9488; }
+.qa-two-column { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 18px; }
+.qa-keyword-list { margin: 0; padding-left: 20px; line-height: 1.9; }
+.qa-keyword-term { font-weight: 700; }
+.qa-keyword-categories { color: #475569; }

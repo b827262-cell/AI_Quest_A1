@@ -19,6 +19,11 @@ import type {
   UpdateBookInput
 } from "@ai-smartbook/schema";
 import type { SiteConfig, SiteConfigUpdate } from "@ai-smartbook/schema";
+import type {
+  QuestionAnalyticsOverview,
+  QuestionAnalyticsDaily,
+  QuestionAnalyticsKeywords
+} from "@ai-smartbook/schema";
 import { http, readCsrfCookie, ApiHttpError } from "./api-transport";
 export { ApiHttpError, readCsrfCookie, setUnauthorizedHandler } from "./api-transport";
 export type { CredentialTestDetails } from "./api-transport";
@@ -324,6 +329,29 @@ export interface AdminLearningHistoryDetail {
   sourceUrl?: string; organizedAnswer?: string; updatedAt: string; deletedAt: string | null; syncVersion: number;
 }
 
+/**
+ * Shared query params for the R25 student question-analytics endpoints
+ * (`GET /api/admin/question-analytics/*`). Values are sent only when set, so
+ * the server's strict query schema never sees empty strings.
+ */
+export interface QuestionAnalyticsParams {
+  from?: string;
+  to?: string;
+  strategy?: string;
+  sourceType?: string;
+  category?: string;
+  limit?: number;
+}
+
+function questionAnalyticsQuery(params: QuestionAnalyticsParams): string {
+  const qs = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") qs.set(key, String(value));
+  }
+  const tail = qs.toString();
+  return tail ? `?${tail}` : "";
+}
+
 export const adminApi = {
   listLearningHistory: (input: { q?: string; strategy?: string; sourceType?: string; status?: string; from?: string; to?: string; offset: number; limit: number }) => {
     const params = new URLSearchParams();
@@ -331,6 +359,17 @@ export const adminApi = {
     return http<{ total: number; entries: AdminLearningHistorySummary[] }>(`/api/admin/learning-history?${params}`);
   },
   getLearningHistoryDetail: (studentId: string, entryId: string) => http<{ entry: AdminLearningHistoryDetail }>(`/api/admin/learning-history/${encodeURIComponent(studentId)}/${encodeURIComponent(entryId)}`),
+
+  // ---- R25: student question analytics (/api/admin/question-analytics/*) --
+  getQuestionAnalyticsOverview: (params: QuestionAnalyticsParams = {}) =>
+    http<QuestionAnalyticsOverview>(`/api/admin/question-analytics/overview${questionAnalyticsQuery(params)}`),
+
+  getQuestionAnalyticsDaily: (params: QuestionAnalyticsParams = {}) =>
+    http<QuestionAnalyticsDaily>(`/api/admin/question-analytics/daily${questionAnalyticsQuery(params)}`),
+
+  getQuestionAnalyticsKeywords: (params: QuestionAnalyticsParams = {}) =>
+    http<QuestionAnalyticsKeywords>(`/api/admin/question-analytics/keywords${questionAnalyticsQuery(params)}`),
+
   login: (username: string, password: string) => http<{ authenticated: true; user: { username: string } }>("/api/admin/auth/login", { method: "POST", body: JSON.stringify({ username, password }) }),
   getAdminMe: () => http<{ authenticated: true; authType: "session" | "token"; user: { username: string } | null }>("/api/admin/auth/me"),
   getAdminAuthMode: () => http<{ devLogin: boolean; devUsername: string | null }>("/api/admin/auth/mode"),

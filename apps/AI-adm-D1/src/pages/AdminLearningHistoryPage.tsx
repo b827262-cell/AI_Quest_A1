@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { adminApi, type AdminLearningHistoryDetail, type AdminLearningHistorySummary } from "../api";
 import { AdminCard } from "../components/admin/AdminCard";
 import { AdminPageHeader } from "../components/admin/AdminPageHeader";
@@ -43,7 +44,11 @@ export function AdminLearningHistoryPage() {
   }
 
   return <div>
-    <AdminPageHeader title="學習紀錄管理" subtitle="檢視已登入學員同步的紀錄；訪客裝置上的資料須由學員明確匯入" />
+    <AdminPageHeader
+      title="學習紀錄管理"
+      subtitle="檢視已登入學員同步的紀錄；訪客裝置上的資料須由學員明確匯入"
+      actions={<Link className="admin-btn ghost" to="/admin/question-analytics" data-testid="qa-link">檢視提問分析 →</Link>}
+    />
     <AdminCard title={`學習紀錄（${total}）`}>
       <form onSubmit={(event) => { event.preventDefault(); setPage(0); setQ(searchDraft.trim()); }} aria-label="搜尋學習紀錄">
         <label>問題或學生 <input value={searchDraft} maxLength={100} onChange={(event) => setSearchDraft(event.target.value)} /></label>

@@ -4,7 +4,7 @@
 > 相關程式：`apps/AI-Stu-R1/server/stu-api.ts`、`packages/auth/src/student-notes-express.ts`
 > 相關計畫：`docs/plans/R22-student-google-ai-notes-proposal.md`、`docs/plans/R24-sprint-dispatch-plan.md`
 
-本文件提供四個面向的說明：架構概覽、API 契約速查、環境變數與部署 SOP、安全與隱私清單。閱讀者假設為接手維運的工程師與審查者。
+本文件提供五個面向的說明：架構概覽、API 契約速查、環境變數與部署 SOP、安全與隱私清單，以及管理端學生提問分析。閱讀者假設為接手維運的工程師與審查者。
 
 ---
 
@@ -152,3 +152,115 @@ Phase 2 查詢參數：
 - [ ] **Secret 管理**：`GEMINI_API_KEY` 僅存在伺服器端環境，日誌與錯誤回應不得輸出金鑰或內部堆疊細節。
 - [ ] **雙 DB 隔離**：確認 `student_notes` 與 `student_learning_history` 未出現在唯讀 `StudentDataSource`，且無任何查詢繞過 auth DB 授權邊界。
 - [ ] **錯誤訊息最小化**：對外錯誤僅回錯誤碼與通用訊息，不洩漏 SQL、路徑或內部實作細節。
+
+---
+
+## 5. 管理端學生提問分析（`/admin/question-analytics`，R25）
+
+管理端提供唯讀的學生提問分析頁面 `/admin/question-analytics`，資料來源為 auth DB 的 `student_learning_history`，並以唯讀方式關聯 `student_notes` 進行「是否已轉存筆記」的計數。此模組**只做統計與彙總**，不提供任何修改或刪除學習歷程的操作。
+
+相關程式：`apps/AI-adm-D1/src/server/learning-history-router.ts`（管理端學習歷程路由；本模組沿用其管理端 session、CSRF 與 Origin 中介層防護）。
+
+### 5.1 三條管理端唯讀分析 API
+
+三條端點皆位於 `/api/admin/question-analytics`，僅接受 `GET`，需具備管理端 session；回應為 JSON 統計結果，不含任何學員筆記正文。
+
+| # | 方法與路徑 | 用途 | 回傳內容 |
+| --- | --- | --- | --- |
+| 1 | `GET /api/admin/question-analytics/overview` | 期間總覽與核心指標 | 總提問數、活躍學生數、解答覆蓋率、提問轉筆記率 |
+| 2 | `GET /api/admin/question-analytics/daily` | 每日趨勢 | 依台北時區（UTC+8）切日的每日提問數與活躍學生數序列 |
+| 3 | `GET /api/admin/question-analytics/keywords` | 關鍵字統計 | 期間內高頻關鍵字與次數（已排除停用詞與空白） |
+
+#### 5.1.1 查詢參數
+
+三條端點共用下列查詢參數（皆為選填）：
+
+| 參數 | 型別 | 說明 |
+| --- | --- | --- |
+| `from` | `YYYY-MM-DD` | 起始日（含當日），以台北時區 `T00:00:00+08:00` 起算。 |
+| `to` | `YYYY-MM-DD` | 結束日（含當日），以台北時區 `T23:59:59+08:00` 收斂。 |
+| `strategy` | `api` / `google-ai` | 依提問策略過濾（平台 API 或 Google AI Relay）。 |
+| `sourceType` | `manual` / `image` / `file` | 依提問來源型別過濾。 |
+| `category` | 字串 | 依題目分類過濾；僅接受白名單分類值。 |
+| `includeDeleted` | `true` / `false` | 是否納入已刪除（墓碑）歷程，預設 `false`（僅計有效資料）。 |
+| `limit` | 正整數 | 限制回傳筆數上限（主要用於 `keywords` 的 Top-N），實作為 `1`–`30`，預設 `20`。 |
+
+參數驗證規則（實作見 `question-analytics-router.ts` 的 `questionAnalyticsQuerySchema`）：
+
+- `from` / `to` 必須符合 `^\d{4}-\d{2}-\d{2}$`，且能解析為合法日期（不存在的日期如 2 月 30 日一律拒絕）；`from` 不得晚於 `to`。
+- `strategy`、`sourceType`、`includeDeleted` 僅接受列舉值，其餘一律拒絕。
+- `limit` 必須為安全整數且落在允許範圍內（`1`–`30`）。
+
+**每日趨勢（`daily`）的 366 天含端上限（重要）**：
+
+- 對**明確提供 `from` 與 `to` 兩端**的請求，若含首尾日的曆日數超過 **366 天（含）**，一律回 `400 INVALID_ANALYTICS_QUERY`（明確過長區間被拒絕，不截斷、不部分回應）；repository 層（`analyticsDaily`）另有同額度防護，避免直接呼叫時具體化過長的稠密序列。
+- 對**單邊或未指定區間**的請求（只給 `to`、只給 `from`、或兩者皆無）**不拒絕**，而是「推斷邊界並裁切」：稠密序列最多 366 天，並以實際顯示區間為準——
+  - 僅 `to`：起點為「最早有資料日」與 `to - 365` 兩者較晚者，終點為 `to`；
+  - 僅 `from`：起點為 `from`，終點為「最新有資料日」與 `from + 365` 兩者較早者；
+  - 兩者皆無：終點為最新有資料日，起點為「最早有資料日」與 `last - 365` 兩者較晚者。
+- 回應的 `from` / `to` 中介資料一律等於**實際回傳序列的起訖日**（內部一致），無資料時為 `null`。
+
+#### 5.1.2 錯誤碼
+
+| HTTP | 錯誤碼 | 觸發情境 | 說明 |
+| --- | --- | --- | --- |
+| `400` | `INVALID_ANALYTICS_QUERY` | 查詢參數格式、列舉值或 `limit` 不合法（含 `from`/`to` 格式錯誤或不存在日期、`from > to`、`strategy`/`sourceType`/`category` 非白名單值、`limit` 超出 `1`–`30`），以及 `daily` 明確兩端區間超過 366 天 | 統一錯誤碼；不進入統計查詢 |
+| `401` | `AUTH_REQUIRED` | 未登入、session 失效或非管理端身分 | 僅管理端可存取 |
+| `403` | `ADMIN_ORIGIN_NOT_ALLOWED` | Origin 中介層判定來源不符 | 沿用管理端 CSRF / Origin 防護 |
+| `500` | `INTERNAL_ERROR` | 未預期伺服器錯誤 | 不輸出內部細節 |
+
+> 唯讀 API **不提供** `POST` / `PATCH` / `DELETE`；任何寫入方法一律回 `405 METHOD_NOT_ALLOWED`。
+
+### 5.2 核心指標定義
+
+| 指標 | 定義 | 計算說明 |
+| --- | --- | --- |
+| **總提問數** | 期間內符合篩選條件的提問筆數 | 以 `student_learning_history` 中「提問」事件計數；`includeDeleted=false` 時排除墓碑資料。 |
+| **活躍學生數** | 期間內至少有一筆提問的去重學生數 | 以學生識別碼去重（`COUNT(DISTINCT student_id)`），非提問次數。 |
+| **解答覆蓋率** | 有取得解答的提問占比 | 分母為總提問數；分子為「回應非空且未被標記為失敗」的提問數。以百分比呈現，四捨五入至小數一位。 |
+| **提問轉筆記率** | 已轉存為筆記的提問占比 | 分母為總提問數；分子為「對應的 `student_notes.entry_id` 存在且非墓碑」的提問數。 |
+
+**提問轉筆記率的隱私邊界（重要）**：
+
+- 僅以 `student_notes.entry_id` 做**存在性計數**，用於判斷某筆歷程是否已被轉存。
+- **絕不讀取、彙總、輸出或暴露學員筆記正文 `content`**；分析 API 與 CSV 匯出皆不得包含筆記內容。
+- 僅計入**非墓碑**（未刪除）的 `student_notes.entry_id`；已刪除筆記不計入分子。
+- 同一歷程若存在多筆筆記，僅計一次（以歷程去重），避免比率失真。
+
+**台北時區（UTC+8）規則**：
+
+- 所有「每日」切日一律以台北時區（UTC+8）為準，不以伺服器 UTC 或瀏覽器時區切日。
+- `from` 以當日 `00:00:00+08:00` 起算，`to` 以當日 `23:59:59+08:00` 收斂，確保端點包含首尾兩日。
+- 每日趨勢序列需補齊期間內無資料的日期（補 `0`），讓折線圖連續、不跳日。
+
+**關鍵字統計規則（教育詞白名單＋雙學生門檻，隱私優先）**：
+
+- **白名單放行**：僅允許發布事前審定的**教育性詞彙**（`studentLearningHistory.repo.ts` 中的英文詞表如 `math`、`physics`、`algorithm`、`linear algebra`、中文詞表如 `數學`、`物理`、`演算法`、`線性代數` 等）；提問文字**不做任意切詞放行**——不在白名單內的任何文字片段（含姓名、帳號、信箱樣式字串等個人資料）**一律不會出現在 API 回應或 CSV 中**。
+- **雙學生最低門檻**：同一關鍵字若僅被**單一**學生提問過（distinct `student_id` < 2），一律抑制不發布，避免透過低頻詞反推個別學生的提問內容。
+- 計數為「出現該關鍵字的提問數」（同一提問重複出現僅計一次），依次數降序排列，次數相同時以關鍵字字典序穩定排序；回傳筆數受 `limit`（`1`–`30`，預設 `20`）限制。
+- 關鍵字僅取自提問內容，**不取自學員筆記正文**；既有結構化 email 欄位（如 `student.email`）仍一律排除於所有分析輸出之外。
+
+### 5.3 後台操作與 CSV 匯出
+
+#### 5.3.1 篩選操作
+
+`/admin/question-analytics` 頁面（`StudentQuestionAnalyticsPage.tsx`）提供：
+
+- **日期區間**：以日期選擇器設定 `from` / `to`（台北時區），預設為空（不指定，由後端依 5.1.1 的規則推斷並裁切顯示區間）。
+- **策略 / 來源 / 分類**：以下拉選單選擇 `strategy`（全部 / Google AI 中繼 / 平台 AI）、`sourceType`（全部 / 手動 / 圖片 / 文件）、`category`（全部 / 自動 / 程式設計 / 數學 / 人文 / 資安 / 教材問答）。
+- **關鍵字 Top-N**：頁面固定請求 Top 20（`limit: 20`）；API 層另支援 `1`–`30`。
+- 變更任一篩選條件後即以 `Promise.all` 重新查詢三條 API，並同步更新總覽卡片、每日趨勢長條圖、科目分布表與關鍵字清單；`includeDeleted` 為 API 參數，頁面未開放勾選（維持預設 `false`）。
+
+#### 5.3.2 CSV 匯出
+
+CSV 匯出沿用目前頁面的篩選條件（`from`、`to`、`strategy`、`sourceType`、`category`），輸出總覽指標（含解答方式分布）、每日趨勢、科目分布與關鍵字統計；**不匯出任何學員筆記正文**。實作為純函式 `buildQuestionAnalyticsCsv(overview, daily, keywords)`，列與列以 `CRLF`（`\r\n`）分隔，每一格都經過 `csvCell(value)` 序列化。
+
+**欄位序列化（`csvCell`）規則——先公式中和、再引號**：
+
+1. **公式中和**：任一儲存格若以 `=`、`+`、`-`、`@`、定位字元（`TAB`，`\t`）或 `CR`（`\r`）開頭，視為潛在公式，先**前置單引號 `'`** 使其成為純文字（資料本身保留）。
+2. **RFC-4180 引號**：經中和後的欄位若含逗號（`,`）、雙引號（`"`）、`CR` 或 `LF`，整欄以雙引號包裹，並將欄位內的雙引號加倍（`"` → `""`）；如此分隔符與換行都留在記錄內，不會破壞列的形狀（嵌入式換行也不會把一列拆成多列）。
+3. 兩步可組合：如 `=SUM(A1,A2)` 輸出為 `"'=SUM(A1,A2)"`——試算表讀回仍是被中和的 `'=SUM(A1,A2)` 純文字。
+4. 匯出檔以 UTF-8（含 BOM，`\uFEFF`）編碼，確保 Excel 正確顯示中文；檔名固定為 `question-analytics.csv`，由瀏覽器當次下載（Blob + `URL.createObjectURL`，下載後即 revoke）。
+5. 匯出內容僅含統計彙總（計數、比率、白名單關鍵字），不含個別學員提問原文；如未來需顯示提問摘要，僅取管理端既有可見欄位，並同樣套用上述序列化規則。
+
+> 匯出為管理端行為，仍受 session 與 Origin 中介層保護；匯出檔不得落地為長期保存的公開檔案，僅供當次下載。

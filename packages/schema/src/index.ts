@@ -7,6 +7,7 @@ export * from "./readerOutline.schema";
 export * from "./chat.schema";
 export * from "./smartBookNote.schema";
 export * from "./studentNote.schema";
+export * from "./questionAnalytics.schema";
 export * from "./aiJob.schema";
 export * from "./qaLog.schema";
 export * from "./sync.schema";
@@ -14,3 +15,5 @@ export * from "./appearance.schema";
 export * from "./siteConfig.schema";
 export * from "./aiGateway.schema";
 export * from "./tokenPool.schema";
+
+export * from "./studentQuestions.schema";

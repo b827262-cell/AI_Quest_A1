@@ -9,6 +9,7 @@ const AdminDashboardPage = lazy(async () => ({ default: (await import("./pages/A
 const StudentPasscodesPage = lazy(async () => ({ default: (await import("./pages/StudentPasscodesPage")).StudentPasscodesPage }));
 const AdminAccountsPage = lazy(async () => ({ default: (await import("./pages/AdminAccountsPage")).AdminAccountsPage }));
 const AdminLearningHistoryPage = lazy(async () => ({ default: (await import("./pages/AdminLearningHistoryPage")).AdminLearningHistoryPage }));
+const StudentQuestionAnalyticsPage = lazy(async () => ({ default: (await import("./pages/StudentQuestionAnalyticsPage")).StudentQuestionAnalyticsPage }));
 const AppearanceSettingsPage = lazy(async () => ({ default: (await import("./pages/AppearanceSettingsPage")).AppearanceSettingsPage }));
 const SiteConfigPage = lazy(async () => ({ default: (await import("./pages/SiteConfigPage")).SiteConfigPage }));
 const AiAnalyticsPage = lazy(async () => ({ default: (await import("./pages/AiAnalyticsPage")).AiAnalyticsPage }));
@@ -49,6 +50,7 @@ function ProtectedAdminRoutes() {
             <Route path="/admin/student-passcodes" element={<StudentPasscodesPage />} />
             <Route path="/admin/accounts" element={<AdminAccountsPage />} />
             <Route path="/admin/learning-history" element={<AdminLearningHistoryPage />} />
+            <Route path="/admin/question-analytics" element={<StudentQuestionAnalyticsPage />} />
             <Route path="/admin/appearance" element={<AppearanceSettingsPage />} />
             <Route path="/admin/site-config" element={<SiteConfigPage />} />
             <Route path="/admin/exam-snapshots" element={<ExamSnapshotsPage />} />

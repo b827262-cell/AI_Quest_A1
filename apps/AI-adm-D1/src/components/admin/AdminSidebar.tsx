@@ -31,6 +31,9 @@ export function AdminSidebar({
         <NavLink end to="/admin/learning-history" className={NAV_CLASS}>
           學習紀錄管理
         </NavLink>
+        <NavLink end to="/admin/question-analytics" className={NAV_CLASS}>
+          學生提問分析
+        </NavLink>
         <NavLink end to="/admin/appearance" className={NAV_CLASS}>
           介面設定
         </NavLink>

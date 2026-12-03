@@ -61,6 +61,7 @@ import { createBooksRouter } from "./books-router";
 import { createStudentPasscodesRouter } from "./student-passcodes-router";
 import { createAccountsRouter } from "./accounts-router";
 import { createLearningHistoryRouter } from "./learning-history-router";
+import { createQuestionAnalyticsRouter } from "./question-analytics-router";
 import { createStudentQuestionsRouter } from "./student-questions-router";
 import { makeEvaluationService } from "./ai/evaluation-service";
 import { makeLiveEvaluationService } from "./ai/live-evaluation-service";
@@ -333,6 +334,12 @@ function matchesStoredRasterSignature(mimeType: string, filePath: string): boole
 }
 
 const app = express();
+app.use("/api/admin/question-analytics", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
+
 app.use("/api/student/learning-history", express.json({ limit: MAX_LEARNING_HISTORY_BODY_BYTES }));
 app.use(express.json({ limit: "2mb" }));
   app.use("/api/student/auth", createStudentAuthRouter(studentAuth, studentAuthConfig));
@@ -1895,6 +1902,7 @@ app.use(createAccountsRouter({
 }));
 
 app.use(createLearningHistoryRouter(repos.studentLearningHistory));
+app.use(createQuestionAnalyticsRouter(repos.studentLearningHistory));
 
 app.use(createStudentQuestionsRouter(repos.chat, repos.books));
 
