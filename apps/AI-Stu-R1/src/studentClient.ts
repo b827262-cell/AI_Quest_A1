@@ -14,7 +14,7 @@ import type {
   CreateStudentNoteFromHistoryInput,
   StudentAiAskInput,
   StudentAiAskResponse,
-  GuestAnswerContent
+  GuestAnswerContent, CreateQuestionInput, QuestionAnswerInput, QuestionFeed, QuestionView, QuestionAnswer
 } from "@ai-smartbook/schema";
 import type {
   StudentAuthMeResponse,
@@ -430,6 +430,28 @@ export const studentClient = {
 
   getAppearanceSettings: () =>
     http<{ settings: AppearanceSettings }>("/api/appearance-settings"),
+
+  listQuestions: (view: QuestionView, topic: string, offset: number, signal?: AbortSignal) => {
+    const params = new URLSearchParams({ view, offset: String(offset) });
+    if (topic) params.set("topic", topic);
+    return http<QuestionFeed>(`/api/student/questions?${params}`, { signal });
+  },
+  createQuestion: (input: CreateQuestionInput) =>
+    http<{ id: string }>("/api/student/questions", { method: "POST", body: JSON.stringify(input) }),
+  questionFromNote: (noteId: string) =>
+    http<{ id: string }>(`/api/student/questions/from-note/${encodeURIComponent(noteId)}`, { method: "POST" }),
+  listQuestionAnswers: (id: string, offset: number) =>
+    http<{ answers: QuestionAnswer[]; nextOffset: number | null }>(
+      `/api/student/questions/${encodeURIComponent(id)}/answers?offset=${offset}`
+    ),
+  saveQuestionAnswer: (id: string, input: QuestionAnswerInput) =>
+    http<{ saved: true }>(`/api/student/questions/${encodeURIComponent(id)}/answer`, {
+      method: "PUT", body: JSON.stringify(input)
+    }),
+  saveQuestionToNotes: (id: string, answerId: string) =>
+    http<{ note: StudentNote }>(`/api/student/questions/${encodeURIComponent(id)}/note`, {
+      method: "POST", body: JSON.stringify({ answerId })
+    }),
 
   // ---- Student notes (/api/student/notes, R23 contract) ------------------
   // `tag` and `q` (R24) mirror the server's studentNotesQuerySchema: a tag chip

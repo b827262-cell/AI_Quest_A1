@@ -108,6 +108,38 @@ describe("StudentNotesPage (/notes, R24)", () => {
     expect(document.body.innerHTML).toContain("畢氏定理：a² + b² = c²");
   });
 
+  it("renders multiline note content as lists while keeping inline text literal", async () => {
+    client.listStudentNotes.mockResolvedValue({
+      notes: [note({ content: "資料範圍\n• <b>第一項</b>\n• 第二項\n\n3. 第三步" })],
+      nextOffset: null
+    });
+    mount(<StudentNotesPage />);
+    await flush();
+
+    const body = document.querySelector(".student-notes-item-body");
+    expect([...body!.querySelectorAll("ul li")].map((item) => item.textContent)).toEqual(["<b>第一項</b>", "第二項"]);
+    expect(body!.querySelector("ol li")?.getAttribute("value")).toBe("3");
+    expect(body!.querySelector("b")).toBeNull();
+  });
+
+  it("filters the notebook by note type and can show all types again", async () => {
+    client.listStudentNotes.mockResolvedValue({
+      notes: [fixtureNotes[0], note({ id: "note-ai", type: "ai_answer", title: "AI 解題筆記" })],
+      nextOffset: null
+    });
+    mount(<StudentNotesPage />);
+    await flush();
+
+    const typeButton = findButton("AI 解答");
+    act(() => typeButton.click());
+    expect(typeButton.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelectorAll('[data-testid="student-notes-item"]')).toHaveLength(1);
+    expect(document.querySelector('[data-testid="student-notes-item"]')?.textContent).toContain("AI 解題筆記");
+
+    act(() => findButton("全部筆記").click());
+    expect(document.querySelectorAll('[data-testid="student-notes-item"]')).toHaveLength(2);
+  });
+
   it("filters by a tag chip and resets with the 全部 chip", async () => {
     mount(<StudentNotesPage />);
     await flush();

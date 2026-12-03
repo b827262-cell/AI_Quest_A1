@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { parseMarkdownBlocks } from "./GuestAnswerRenderer";
+import { MarkdownFallback, parseMarkdownBlocks } from "./GuestAnswerRenderer";
 
 describe("guest answer Markdown fallback", () => {
   it("parses headings, emphasis, code fences, lists and GFM tables", () => {
@@ -31,6 +32,14 @@ describe("guest answer Markdown fallback", () => {
     expect(blocks[2]).toMatchObject({ items: ["讀取輸入", "計算結果"] });
     expect(blocks[3]).toMatchObject({ headers: ["輸入", "輸出"], rows: [["100 999", "153 370 371 407"]] });
     expect(blocks[4]).toMatchObject({ language: "python", code: "print('ok')" });
+  });
+
+  it("renders pasted bullets and preserves numbered steps and source text", () => {
+    const source = "資料範圍\r\n• 第一項 [1] (/goto?url=abc_def_ghi)\r\n• 第二項\r\n\r\n3. 第三步\r\n5. 第五步";
+    const markup = renderToStaticMarkup(<MarkdownFallback source={source} literalText />);
+
+    expect(markup).toContain("<p>資料範圍</p><ul><li>第一項 [1] (/goto?url=abc_def_ghi)</li><li>第二項</li></ul>");
+    expect(markup).toContain('<ol><li value="3">第三步</li><li value="5">第五步</li></ol>');
   });
 
   it("keeps model text as React text instead of raw HTML", () => {

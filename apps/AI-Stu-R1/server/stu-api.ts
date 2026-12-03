@@ -24,6 +24,7 @@ import {
   MAX_STUDENT_NOTE_BODY_BYTES,
   MAX_LEARNING_HISTORY_BODY_BYTES
 } from "@ai-smartbook/auth/express";
+import { createStudentQuestionsRouter } from "./student-questions";
 import { createStudentAiAskRouter } from "./student-ai-ask";
 import { createStudentRagRouter, resolveStudentRagEnv } from "./student-rag";
 import { resolveStudentAuthDbPath } from "./student-auth-db-path";
@@ -101,6 +102,7 @@ app.get("/api/appearance-settings", (_req, res) => {
 app.use("/api/student/auth", createStudentAuthRouter(studentAuthRuntime.auth, studentAuthConfig));
 app.use("/api/student/ai-ask", (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 app.use("/api/student", createStudentSessionMiddleware(studentAuthRuntime.auth, studentAuthConfig));
+app.use("/api/student", createStudentQuestionsRouter(studentAuthRuntime, studentAuthConfig));
 app.use("/api/student", createStudentAiAskRouter({ learningHistory: studentAuthRuntime.learningHistory }, studentAuthConfig));
 app.use("/api/student", createStudentNotesRouter({ notes: studentAuthRuntime.notes, learningHistory: studentAuthRuntime.learningHistory }, studentAuthConfig));
 app.use("/api/student", createStudentLearningHistoryRouter(studentAuthRuntime.learningHistory, studentAuthConfig));

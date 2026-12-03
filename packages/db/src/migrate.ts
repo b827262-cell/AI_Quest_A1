@@ -839,7 +839,25 @@ const STATEMENTS = [
   // One note per learning-history entry. Partial: rows without entry_id are exempt.
   `CREATE UNIQUE INDEX IF NOT EXISTS uq_student_notes_entry ON student_notes(student_id, entry_id) WHERE entry_id IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS idx_student_notes_student ON student_notes(student_id, deleted_at, created_at DESC)`,
-  `CREATE INDEX IF NOT EXISTS idx_student_notes_book ON student_notes(student_id, book_id, deleted_at, created_at DESC)`
+  `CREATE INDEX IF NOT EXISTS idx_student_notes_book ON student_notes(student_id, book_id, deleted_at, created_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS student_questions (
+    id TEXT PRIMARY KEY, student_id TEXT NOT NULL, source_note_id TEXT,
+    title TEXT NOT NULL, detail TEXT NOT NULL, topic TEXT NOT NULL,
+    visibility TEXT NOT NULL CHECK (visibility IN ('private', 'community')), created_at TEXT NOT NULL,
+    UNIQUE(student_id, source_note_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_student_questions_feed ON student_questions(created_at DESC, id)`,
+  `CREATE TABLE IF NOT EXISTS student_question_answers (
+    id TEXT PRIMARY KEY, question_id TEXT NOT NULL REFERENCES student_questions(id),
+    student_id TEXT NOT NULL, content TEXT NOT NULL,
+    source TEXT NOT NULL CHECK (source IN ('manual', 'platform', 'google')),
+    published_at TEXT, updated_at TEXT NOT NULL, UNIQUE(question_id, student_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_student_question_answers_feed ON student_question_answers(question_id, published_at)`,
+  `CREATE TABLE IF NOT EXISTS student_question_note_links (
+    student_id TEXT NOT NULL, answer_id TEXT NOT NULL REFERENCES student_question_answers(id),
+    note_id TEXT NOT NULL REFERENCES student_notes(id), PRIMARY KEY(student_id, answer_id)
+  )`
 ];
 
 /**

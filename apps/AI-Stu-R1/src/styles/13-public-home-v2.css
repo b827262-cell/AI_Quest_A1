@@ -301,7 +301,7 @@
   .public-brand-link { font-size: 17px; }
   .public-brand-mark { width: 36px; height: 36px; border-radius: 11px; }
   .public-home-nav { gap: 8px; }
-  .public-home-nav > a:not(.public-login-button), .public-welcome-chip { display: none; }
+  .public-home-nav > a:not(.public-login-button):not(.public-questions-link), .public-welcome-chip { display: none; }
   .public-login-button { min-height: 42px; padding: 0 14px; }
   .public-home-main { padding: 8px 16px 36px; }
   .public-hero { padding: 62px 0 38px; }

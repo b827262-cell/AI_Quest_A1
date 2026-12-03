@@ -198,6 +198,14 @@ describe("Student router + real session boundary (H-4)", () => {
     expect(html).toContain("已登入學員");
     expect(html).toContain("Real Session Student");
     expect(html).not.toContain("Forged Name");
+
+    const header = container?.querySelector(".student-header");
+    const avatar = header?.querySelector<HTMLButtonElement>('button[aria-label="帳號選單"]');
+    expect(avatar?.querySelector("svg")).not.toBeNull();
+    expect(header?.textContent).not.toContain("Real Session Student");
+    act(() => avatar?.click());
+    expect(avatar?.getAttribute("aria-expanded")).toBe("true");
+    expect(header?.querySelector(".user-menu-meta")?.textContent).toContain("Real Session Student");
   });
 
   it("routes an authenticated user with an incomplete profile to /profile-completion, then back to /dashboard", async () => {

@@ -97,16 +97,6 @@
 @media (max-width: 920px) {
   .reader-grid { grid-template-columns: 1fr; }
   .reader-chat .chat-wrap { height: 420px; }
-  .student-header-inner {
-    grid-template-columns: 1fr auto;
-    grid-template-areas:
-      "brand user"
-      "home home";
-    row-gap: 10px;
-  }
-  .brand-link { grid-area: brand; }
-  .home-pill { grid-area: home; justify-self: start; }
-  .student-user-area { grid-area: user; }
   .hero-search-inner {
     padding: 28px 18px 18px;
   }
@@ -117,16 +107,6 @@
 
 @media (max-width: 640px) {
   .stu-main { padding: 0 14px 28px; }
-  .student-header-inner {
-    padding: 10px 14px;
-    gap: 10px;
-  }
-  .student-name {
-    max-width: 108px;
-  }
-  .student-points {
-    padding: 6px 8px;
-  }
   .hero-search-section {
     padding-top: 14px;
   }

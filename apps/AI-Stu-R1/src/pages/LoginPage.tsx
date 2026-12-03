@@ -46,7 +46,7 @@ export function LoginPage() {
         <div className="login-header">
           <div className="login-logo">✨</div>
           <h1>iBrain AI</h1>
-          <p>智能學習書本入口</p>
+          <p>{from.split(/[?#]/, 1)[0] === "/questions" ? "登入後即可回到學習問答，繼續提問或作答。" : "智能學習書本入口"}</p>
         </div>
         {reason === "session_expired" ? <p className="login-error">登入狀態已到期，請重新登入。</p> : null}
         {error ? <p className="login-error">{error}</p> : null}

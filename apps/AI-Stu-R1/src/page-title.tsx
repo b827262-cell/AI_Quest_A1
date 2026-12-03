@@ -5,6 +5,8 @@ export function StudentPageTitle() {
   const { pathname } = useLocation();
   const name = pathname === "/login" ? "登入"
     : pathname === "/knowledge-ai" ? "知識達"
+      : pathname === "/questions" ? "問答"
+      : pathname === "/notes" ? "我的筆記"
       : pathname === "/dashboard" ? "儀表板"
         : pathname === "/books" ? "書櫃"
           : pathname.startsWith("/books/") ? "閱讀器"

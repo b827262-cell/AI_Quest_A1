@@ -23,10 +23,11 @@ export function PublicHomeHeader({ config, studentName }: { config: PublicSiteCo
         <span>{siteTitle}</span>
       </Link>
       <nav className="public-home-nav" aria-label="公開首頁導覽">
+        {studentName || config.studentLoginEnabled ? <Link className="public-questions-link" to="/questions">學習問答</Link> : null}
         <a href="#features">功能介紹</a>
         {studentName ? <span className="public-welcome-chip">嗨，{studentName}</span> : null}
         {config.studentLoginEnabled ? (
-          <Link className="public-login-button" to="/login">
+          <Link className="public-login-button" to={studentName ? "/dashboard" : "/login"}>
             {studentName ? "學習首頁" : "學員登入"}
           </Link>
         ) : null}

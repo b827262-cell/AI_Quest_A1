@@ -25,6 +25,7 @@ import {
 } from "@ai-smartbook/auth/express";
 import type { StudentDataSource } from "@ai-smartbook/student-runtime";
 import type { Book, BookContent } from "@ai-smartbook/schema";
+import { createStudentQuestionsRouter } from "./student-questions";
 import { createStudentRagRouter, type StudentRagEnv } from "./student-rag";
 import { registerHealthRoutes, type HealthReadyCheck } from "./health-routes";
 import { registerStudentBookRoutes } from "./student-book-routes";
@@ -158,6 +159,7 @@ export async function startStudentTestApp(options: StartStudentTestAppOptions): 
   }
   app.use("/api/student/auth", createStudentAuthRouter(runtime.auth, config));
   app.use("/api/student", createStudentSessionMiddleware(runtime.auth, config));
+  app.use("/api/student", createStudentQuestionsRouter(runtime, config));
   app.use("/api/student", createStudentLearningHistoryRouter(runtime.learningHistory, config));
   app.use("/api/student", createStudentRagRouter({
     getDataSource: () => dataSource,

@@ -1,6 +1,7 @@
 interface UserMenuDropdownProps {
   open: boolean;
   name: string;
+  email?: string;
   points: number;
   canLogout: boolean;
   onLogout: () => void;
@@ -9,6 +10,7 @@ interface UserMenuDropdownProps {
 export function UserMenuDropdown({
   open,
   name,
+  email,
   points,
   canLogout,
   onLogout
@@ -19,6 +21,7 @@ export function UserMenuDropdown({
     <div className="user-menu-dropdown">
       <div className="user-menu-meta">
         <strong title={name}>{name}</strong>
+        {email && email !== name ? <span className="user-menu-email">{email}</span> : null}
         <span>點數餘額：{points}</span>
       </div>
       <button className="user-menu-item" onClick={onLogout} disabled={!canLogout} type="button">

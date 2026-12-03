@@ -14,6 +14,7 @@ const KnowledgeAiPage = lazy(async () => ({ default: (await import("./pages/Know
 const ProfileCompletionPage = lazy(async () => ({ default: (await import("./pages/ProfileCompletionPage")).ProfileCompletionPage }));
 const StudentDashboardPage = lazy(async () => ({ default: (await import("./pages/StudentDashboardPage")).StudentDashboardPage }));
 const StudentNotesPage = lazy(async () => ({ default: (await import("./pages/StudentNotesPage")).StudentNotesPage }));
+const StudentQuestionsPage = lazy(async () => ({ default: (await import("./pages/StudentQuestionsPage")).StudentQuestionsPage }));
 import { RequireStudent, StudentAuthProvider } from "./student-auth";
 
 function StudentChrome() {
@@ -49,6 +50,7 @@ export function StudentAppRoutes() {
               <Route path="/knowledge-ai" element={<KnowledgeAiPage />} />
               <Route path="/profile-completion" element={<ProfileCompletionPage />} />
               <Route path="/dashboard" element={<RequireStudent><StudentDashboardPage /></RequireStudent>} />
+              <Route path="/questions" element={<RequireStudent><StudentQuestionsPage /></RequireStudent>} />
               <Route path="/notes" element={<RequireStudent><StudentNotesPage /></RequireStudent>} />
               <Route path="/books" element={<RequireStudent><BooksPage /></RequireStudent>} />
               <Route path="/books/:bookId" element={<RequireStudent><BookReaderPage /></RequireStudent>} />

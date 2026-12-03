@@ -23,6 +23,7 @@ export interface StudentAiAssistantProps {
   bookId?: string | null;
   chapterId?: string | null;
   pageNumber?: number | null;
+  onUseAnswer?: (answer: string, source: "platform" | "google") => void;
   /** Fired after a note is successfully saved (assistant or reader consumers). */
   onNoteSaved?: (note: StudentNote) => void;
   onClose?: () => void;
@@ -106,6 +107,7 @@ export function StudentAiAssistant({
   chapterId = null,
   pageNumber = null,
   onNoteSaved,
+  onUseAnswer,
   onClose,
   initialAnswer = null,
   initialEntry = null
@@ -445,6 +447,12 @@ export function StudentAiAssistant({
           >
             存為課業筆記
           </button>
+          {onUseAnswer ? (
+            <button type="button" className="student-ai-save-note"
+              onClick={() => onUseAnswer(answer, mode === "platform" ? "platform" : "google")}>
+              帶入回答草稿
+            </button>
+          ) : null}
           {saving ? <p className="student-ai-status" role="status">正在儲存筆記…</p> : null}
         </div>
       ) : (

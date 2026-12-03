@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Link, NavLink } from "react-router-dom";
 import { useAppearance } from "../appearance";
 import { displayBrand } from "../display-brand";
 import { UserMenuDropdown } from "./UserMenuDropdown";
@@ -67,14 +67,28 @@ function CoinIcon() {
   );
 }
 
+function AccountAvatar({ url }: { url: string | null }) {
+  const [failed, setFailed] = useState(false);
+  if (url && !failed) {
+    return <img src={url} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <circle cx="12" cy="8" r="3.25" />
+      <path d="M5.5 20v-1a6.5 6.5 0 0 1 13 0v1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function StudentHeader() {
   const a = useAppearance();
   const { profile, logout, status } = useStudentAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const avatarRef = useRef<HTMLButtonElement | null>(null);
   const studentName = profile?.displayName.trim() || "學員";
   const points = 0;
-  const initial = studentName.charAt(0).toUpperCase() || "學";
+  const avatarUrl = profile?.avatarUrl ?? null;
 
   useEffect(() => {
     function onPointerDown(event: MouseEvent) {
@@ -107,51 +121,60 @@ export function StudentHeader() {
           </span>
         </Link>
 
-        <Link
-          className="home-pill"
-          to="/dashboard"
-          style={{
-            background: a.studentHeaderHomeButtonBg,
-            color: a.studentHeaderHomeButtonTextColor,
-            borderRadius: a.studentHeaderHomeButtonRadius,
-            height: a.studentHeaderHomeButtonHeight,
-            padding: `0 ${a.studentHeaderHomeButtonHorizontalPadding}px`
-          }}
-        >
-          <HomeButtonIcon
-            mode={a.studentHeaderHomeButtonIconMode}
-            url={a.studentHeaderHomeButtonIconUrl}
-            size={a.studentHeaderHomeButtonIconSize}
-          />
-          <span>{a.studentHeaderHomeButtonLabel}</span>
-        </Link>
+        <nav className="student-header-nav" aria-label="學員導覽">
+          <NavLink
+            className="home-pill"
+            to="/dashboard"
+            end
+            style={{
+              background: a.studentHeaderHomeButtonBg,
+              color: a.studentHeaderHomeButtonTextColor,
+              borderRadius: a.studentHeaderHomeButtonRadius,
+              height: a.studentHeaderHomeButtonHeight,
+              "--student-home-padding": `${a.studentHeaderHomeButtonHorizontalPadding}px`
+            } as CSSProperties}
+          >
+            <HomeButtonIcon
+              mode={a.studentHeaderHomeButtonIconMode}
+              url={a.studentHeaderHomeButtonIconUrl}
+              size={a.studentHeaderHomeButtonIconSize}
+            />
+            <span>{a.studentHeaderHomeButtonLabel}</span>
+          </NavLink>
 
-        {status === "authenticated" ? (
-          <Link className="home-pill notes-pill" to="/notes" data-testid="student-header-notes-link">
-            <span>我的筆記</span>
-          </Link>
-        ) : null}
+          {status === "authenticated" ? (
+            <>
+              <NavLink className="home-pill notes-pill" to="/questions" end>問答</NavLink>
+              <NavLink className="home-pill notes-pill" to="/notes" end data-testid="student-header-notes-link">
+                <span>我的筆記</span>
+              </NavLink>
+            </>
+          ) : null}
+        </nav>
 
-        <div className="student-user-area" ref={menuRef}>
-          <span className="student-name" title={studentName}>
-            {studentName}
-          </span>
+        <div className="student-user-area" ref={menuRef} onKeyDown={(event) => {
+          if (event.key !== "Escape" || !menuOpen) return;
+          setMenuOpen(false);
+          avatarRef.current?.focus();
+        }}>
           <span className="student-points">
             <CoinIcon />
             <strong>{points}</strong>
           </span>
           <button
+            ref={avatarRef}
             className="student-avatar"
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
+            aria-label="帳號選單"
             aria-expanded={menuOpen}
-            aria-haspopup="menu"
           >
-            {initial}
+            <AccountAvatar key={avatarUrl} url={avatarUrl} />
           </button>
           <UserMenuDropdown
             open={menuOpen}
             name={studentName}
+            email={profile?.email}
             points={points}
             canLogout={status === "authenticated"}
             onLogout={handleLogout}

@@ -5,7 +5,7 @@ export type MarkdownBlock =
   | { kind: "heading"; level: number; text: string }
   | { kind: "paragraph"; lines: string[] }
   | { kind: "unordered-list"; items: string[] }
-  | { kind: "ordered-list"; items: string[] }
+  | { kind: "ordered-list"; items: { number: number; text: string }[] }
   | { kind: "code"; language?: string; code: string }
   | { kind: "table"; headers: string[]; rows: string[][] };
 
@@ -19,6 +19,10 @@ function isTableSeparator(line: string): boolean {
   return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
 }
 
+const codeFence = /^\s*```\s*([\w+#.-]*)\s*$/;
+const unorderedItem = /^[^\S\n]*[-*+•][^\S\n]+(.+)$/;
+const orderedItem = /^[^\S\n]*(\d{1,9})[.)、:：][^\S\n]+(.+)$/;
+
 /** Parse a safe Markdown subset without creating HTML from model text. */
 export function parseMarkdownBlocks(source: string): MarkdownBlock[] {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
@@ -30,7 +34,7 @@ export function parseMarkdownBlocks(source: string): MarkdownBlock[] {
       index += 1;
       continue;
     }
-    const fence = line.match(/^\s*```\s*([\w+#.-]*)\s*$/);
+    const fence = line.match(codeFence);
     if (fence) {
       const codeLines: string[] = [];
       index += 1;
@@ -59,28 +63,29 @@ export function parseMarkdownBlocks(source: string): MarkdownBlock[] {
       blocks.push({ kind: "table", headers, rows });
       continue;
     }
-    const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
-    const ordered = line.match(/^\s*\d+[.)、:：]\s+(.+)$/);
-    if (unordered || ordered) {
-      const kind = unordered ? "unordered-list" : "ordered-list";
+    if (unorderedItem.test(line)) {
       const items: string[] = [];
-      while (index < lines.length) {
-        const current = lines[index] ?? "";
-        const match = kind === "unordered-list"
-          ? current.match(/^\s*[-*+]\s+(.+)$/)
-          : current.match(/^\s*\d+[.)、:：]\s+(.+)$/);
-        if (!match) break;
+      for (let match = lines[index]?.match(unorderedItem); match; match = lines[index]?.match(unorderedItem)) {
         items.push(match[1]);
         index += 1;
       }
-      blocks.push({ kind, items });
+      blocks.push({ kind: "unordered-list", items });
+      continue;
+    }
+    if (orderedItem.test(line)) {
+      const items: { number: number; text: string }[] = [];
+      for (let match = lines[index]?.match(orderedItem); match; match = lines[index]?.match(orderedItem)) {
+        items.push({ number: Number(match[1]), text: match[2] });
+        index += 1;
+      }
+      blocks.push({ kind: "ordered-list", items });
       continue;
     }
     const paragraph: string[] = [];
     while (index < lines.length) {
       const current = lines[index] ?? "";
-      if (!current.trim() || /^\s*```/.test(current) || /^\s*#{1,6}\s+/.test(current)) break;
-      if (paragraph.length > 0 && (current.match(/^\s*[-*+]\s+/) || current.match(/^\s*\d+[.)、:：]\s+/))) break;
+      if (!current.trim()) break;
+      if (paragraph.length > 0 && (codeFence.test(current) || /^\s*#{1,6}\s+/.test(current) || unorderedItem.test(current) || orderedItem.test(current))) break;
       paragraph.push(current);
       index += 1;
     }
@@ -110,13 +115,14 @@ function renderTextLines(lines: string[]): ReactNode {
   ));
 }
 
-export function MarkdownFallback({ source }: { source: string }) {
+export function MarkdownFallback({ source, literalText = false }: { source: string; literalText?: boolean }) {
+  const renderText = literalText ? (text: string) => text : renderInline;
   return (
     <div className="guest-answer-markdown">
       {parseMarkdownBlocks(source).map((block, index) => {
         if (block.kind === "heading") {
           const Heading = block.level <= 2 ? "h3" : "h4";
-          return <Heading key={index}>{renderInline(block.text)}</Heading>;
+          return <Heading key={index}>{renderText(block.text)}</Heading>;
         }
         if (block.kind === "code") {
           return (
@@ -126,22 +132,22 @@ export function MarkdownFallback({ source }: { source: string }) {
           );
         }
         if (block.kind === "unordered-list") {
-          return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ul>;
+          return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{renderText(item)}</li>)}</ul>;
         }
         if (block.kind === "ordered-list") {
-          return <ol key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ol>;
+          return <ol key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex} value={item.number}>{renderText(item.text)}</li>)}</ol>;
         }
         if (block.kind === "table") {
           return (
             <div className="guest-answer-table-wrap" key={index}>
               <table>
-                <thead><tr>{block.headers.map((cell, cellIndex) => <th key={cellIndex}>{renderInline(cell)}</th>)}</tr></thead>
-                <tbody>{block.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{renderInline(cell)}</td>)}</tr>)}</tbody>
+                <thead><tr>{block.headers.map((cell, cellIndex) => <th key={cellIndex}>{renderText(cell)}</th>)}</tr></thead>
+                <tbody>{block.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{renderText(cell)}</td>)}</tr>)}</tbody>
               </table>
             </div>
           );
         }
-        return <p key={index}>{renderTextLines(block.lines)}</p>;
+        return <p key={index}>{literalText ? block.lines.join("\n") : renderTextLines(block.lines)}</p>;
       })}
     </div>
   );
