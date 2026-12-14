@@ -149,7 +149,7 @@ flowchart TB
 | A. PDF Reader & AI Core | `module/pdf-reader-ai-core` | PDF 顯示、縮放、頁碼、截圖問 AI、Reader Toolbar、本機圖片、手稿板 |
 | B. Book / Content Pipeline | `module/book-content-pipeline` | PDF 上傳、parse、JSON index、TOC、章節切分、filePath、UPLOAD_DIR |
 | C. Admin / Files / Settings | `module/admin-files-settings` | FilesTab、檔案管理、外觀設定、API Key、模型選擇 |
-| D. Smart AI Backend | `module/smart-ai-backend` | Google Knowledge、Claude/Gemini runtime、provider router、AI jobs、地端 OLLAMA |
+| D. Smart AI Backend | `module/smart-ai-backend` | Google Knowledge、Claude/Gemini runtime、provider router、AI jobs、地端 OLLAMA（R2-D5 已實作：provider id `ollama`、預設模型 `qwen3:0.6b`、零成本） |
 | E. Question Bank / Solve | `module/question-bank-solve` | 一鍵解題、我的題庫、題目解析、手動 Q&A |
 
 ---
@@ -297,7 +297,7 @@ flowchart TB
     AI --> D2["Claude"]
     AI --> D3["Google Knowledge"]
     AI --> D4["Provider Router"]
-    AI --> D5["OLLAMA / 地端模型"]
+    AI --> D5["OLLAMA / 地端模型<br/>已實作（R2-D5）<br/>provider id: ollama<br/>預設模型: qwen3:0.6b"]
 
     QB --> E1["一鍵解題"]
     QB --> E2["我的題庫"]

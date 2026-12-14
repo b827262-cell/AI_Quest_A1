@@ -20,7 +20,10 @@ import {
 } from "@ai-smartbook/ai";
 import { decryptCredential } from "./credential-crypto";
 
-type ManagedProviderId = Exclude<AiProviderId, "mock">;
+// Ollama is environment-configured (no API key/credential row), so it is not
+// part of the credential-managed provider set even though it is an
+// AiProviderId.
+type ManagedProviderId = Exclude<AiProviderId, "mock" | "ollama">;
 
 export function defaultModelForManagedProvider(providerId: ManagedProviderId): string {
   switch (providerId) {

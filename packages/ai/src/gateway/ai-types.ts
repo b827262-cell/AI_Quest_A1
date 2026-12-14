@@ -36,7 +36,7 @@ export type AiTaskType =
 export type AiComplexity = "low" | "medium" | "high";
 
 /** Stable provider identifiers (never a vendor SDK name). */
-export type AiProviderId = "mock" | "gemini" | "openai" | "kimi" | "qwen" | "zai";
+export type AiProviderId = "mock" | "gemini" | "openai" | "kimi" | "qwen" | "zai" | "ollama";
 
 /** Safe, stable reasons why a formal provider/model candidate was skipped. */
 export type AiFallbackReason =

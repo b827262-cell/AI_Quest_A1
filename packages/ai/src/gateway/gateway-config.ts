@@ -6,6 +6,7 @@ import { OpenAiGatewayProvider } from "./providers/openai.provider";
 import { KimiGatewayProvider } from "./providers/kimi.provider";
 import { QwenGatewayProvider } from "./providers/qwen.provider";
 import { ZaiGatewayProvider } from "./providers/zai.provider";
+import { OllamaGatewayProvider } from "./providers/ollama.provider";
 
 /**
  * Gateway runtime config parsed from environment. Real providers remain
@@ -30,6 +31,7 @@ export type GatewayEnvConfig = {
   kimi: { apiKey?: string; model: string; baseUrl: string };
   qwen: { apiKey?: string; model: string; baseUrl: string };
   zai: { apiKey?: string; model: string; baseUrl: string };
+  ollama: { baseUrl?: string; model: string };
 };
 
 function num(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
@@ -91,6 +93,10 @@ export function loadGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gateway
       apiKey: env.ZAI_API_KEY || undefined,
       model: env.ZAI_MODEL || "glm-5.1",
       baseUrl: env.ZAI_BASE_URL || "https://api.z.ai/api/paas/v4"
+    },
+    ollama: {
+      baseUrl: env.OLLAMA_BASE_URL || undefined,
+      model: env.OLLAMA_MODEL || "qwen3:0.6b"
     }
   };
 }
@@ -127,7 +133,7 @@ export function resolveGuestAskRetentionDays(env: NodeJS.ProcessEnv = process.en
 }
 
 function isProviderId(value: string): value is AiProviderId {
-  return ["mock", "gemini", "openai", "kimi", "qwen", "zai"].includes(value);
+  return ["mock", "gemini", "openai", "kimi", "qwen", "zai", "ollama"].includes(value);
 }
 // Router provider accepts the same set as provider ids; alias for clarity.
 function isProviderRaw(value: string): value is AiProviderId {
@@ -177,6 +183,13 @@ export function buildProviderRegistry(config: GatewayEnvConfig): Map<AiProviderI
       apiKey: config.zai.apiKey,
       model: config.zai.model,
       baseUrl: config.zai.baseUrl
+    })
+  );
+  registry.set(
+    "ollama",
+    new OllamaGatewayProvider({
+      baseUrl: config.ollama.baseUrl,
+      model: config.ollama.model
     })
   );
   return registry;

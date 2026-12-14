@@ -83,6 +83,17 @@ const SEED_PRICING: Record<string, ModelPricing> = {
     pricingSource: "internal"
   },
 
+  "ollama|*": {
+    currency: "USD",
+    serviceTier: "free",
+    inputPriceUsdPerMillion: 0,
+    outputPriceUsdPerMillion: 0,
+    cachedInputPriceUsdPerMillion: 0,
+    cacheStorageUsdPerMillionTokenHour: 0,
+    pricingEffectiveAt: EFFECTIVE_AT,
+    pricingSource: "local-no-charge"
+  },
+
   // ----- Gemini (Google) -------------------------------------------------
   // gemini-3.6-flash Standard tier (spec §5.4).
   "gemini|gemini-3.6-flash": {
@@ -291,21 +302,28 @@ export function normalizeModelName(model: string): string {
  * Wildcard policy: when no exact seed entry exists and no DB config is
  * provided, the resolved pricing is marked **unavailable** (spec §8.5).
  * A wildcard match (e.g. `gemini|*`) is never used as official pricing
- * because it is a guess — the model may have different rates. Configure
- * exact DB pricing for models that should be billed.
+ * because it is a guess — the model may have different rates. Explicitly free
+ * local-provider wildcards still apply to every model from that provider.
  */
 export function pricingFromConfig(
   provider: AiProviderId,
   model: string,
   config: ModelPricingConfig | null | undefined
 ): ModelPricing {
-  // No DB config → seed/fallback table.  Only exact seed entries are
-  // accepted as authoritative; wildcard-only matches are marked unavailable.
+  // No DB config → seed/fallback table. Only exact seed entries are accepted
+  // as authoritative, except explicitly free local-provider wildcards.
   if (!config) {
     const exactKey = `${provider}|${normalizeModelName(model)}`;
     if (SEED_PRICING[exactKey]) return { ...SEED_PRICING[exactKey] };
-    // Only a wildcard or nothing exists → unavailable (never official).
-    const hasWildcard = Boolean(SEED_PRICING[`${provider}|*`]);
+    const wildcardPricing = SEED_PRICING[`${provider}|*`];
+    if (
+      wildcardPricing?.serviceTier === "free" &&
+      wildcardPricing.pricingSource === "local-no-charge"
+    ) {
+      return { ...wildcardPricing };
+    }
+    // Other wildcard-only entries remain unavailable (never official).
+    const hasWildcard = Boolean(wildcardPricing);
     return {
       currency: "USD",
       serviceTier: "unavailable",

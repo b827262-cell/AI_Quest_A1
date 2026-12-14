@@ -1,6 +1,6 @@
 import type { RagCitation, RagClaimGrounding, RagRequest, RagScope } from "./contracts";
 
-export type RagProviderId = "cerebras" | "fake";
+export type RagProviderId = "cerebras" | "ollama" | "fake";
 
 export type RetrievedChunk = {
   id: string;
