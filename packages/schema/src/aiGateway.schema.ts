@@ -33,7 +33,7 @@ export type AiTaskType = z.infer<typeof aiTaskTypeSchema>;
 export const aiComplexitySchema = z.enum(["low", "medium", "high"]);
 export type AiComplexity = z.infer<typeof aiComplexitySchema>;
 
-export const aiProviderIdSchema = z.enum(["mock", "gemini", "openai", "kimi", "qwen", "zai"]);
+export const aiProviderIdSchema = z.enum(["mock", "gemini", "openai", "kimi", "qwen", "zai", "ollama"]);
 export type AiProviderId = z.infer<typeof aiProviderIdSchema>;
 
 export const aiRequestSourceSchema = z.enum(["guest", "student", "book_qa", "admin", "internal"]);

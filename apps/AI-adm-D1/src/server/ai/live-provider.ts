@@ -14,7 +14,8 @@ import {
 } from "@ai-smartbook/ai";
 import { decryptCredential } from "./credential-crypto";
 
-type ManagedProviderId = Exclude<AiProviderId, "mock">;
+// Evaluation traffic is credential-managed only; Ollama is env-configured.
+type ManagedProviderId = Exclude<AiProviderId, "mock" | "ollama">;
 
 /**
  * Direct provider adapter for evaluation traffic. It deliberately does not

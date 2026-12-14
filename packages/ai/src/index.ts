@@ -118,6 +118,16 @@ export { KimiGatewayProvider } from "./gateway/providers/kimi.provider";
 export { QwenGatewayProvider } from "./gateway/providers/qwen.provider";
 export { ZaiGatewayProvider } from "./gateway/providers/zai.provider";
 export {
+  OllamaGatewayProvider,
+  checkOllamaHealth
+} from "./gateway/providers/ollama.provider";
+export type { OllamaHealthResult } from "./gateway/providers/ollama.provider";
+export {
+  assertConfiguredOllamaUrl,
+  createOllamaFetch
+} from "./gateway/ollama-transport";
+export type { OllamaFetch, OllamaFetchInit } from "./gateway/ollama-transport";
+export {
   assertSafeProviderEndpoint,
   getProviderTransport,
   setProviderTransportForTesting

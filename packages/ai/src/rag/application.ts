@@ -12,7 +12,7 @@ import { citationFailureReason, validateCitations } from "./citation-validator";
 import { hashEvidenceSpan } from "./evidence-hash";
 import { screenPromptInjection, screenRetrievedChunks } from "./injection-screening";
 import { buildRagPrompt, RAG_SYSTEM_PROMPT, sanitizeGeneratedAnswer } from "./prompt-builder";
-import type { GroundingValidationInput, GroundingValidationResult, GroundingValidator, LlmProvider, RagApplication, RagTelemetrySink, RetrievedChunk, Retriever } from "./ports";
+import type { GroundingValidationInput, GroundingValidationResult, GroundingValidator, LlmProvider, RagApplication, RagProviderId, RagTelemetrySink, RetrievedChunk, Retriever } from "./ports";
 import { NoopRagTelemetrySink } from "./ports";
 import { RuleBasedGroundingValidator } from "./grounding-validator";
 
@@ -201,7 +201,7 @@ function parseRequest(input: RagRequest | unknown, idFactory: () => string): Rag
   throw new RagApplicationError({ code: "RAG_INVALID_REQUEST" });
 }
 
-function parseModelAnswer(text: string, provider: "cerebras" | "fake"): { answer: string; citations: RagCitation[]; claims?: RagClaimGrounding[]; confidence: "high" | "medium" | "low" } {
+function parseModelAnswer(text: string, provider: RagProviderId): { answer: string; citations: RagCitation[]; claims?: RagClaimGrounding[]; confidence: "high" | "medium" | "low" } {
   const candidate = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   let value: unknown;
   try {
@@ -229,7 +229,7 @@ function parseModelAnswer(text: string, provider: "cerebras" | "fake"): { answer
  * in the answer, or malformed evidence, is a tampering/integrity signal and
  * rejects the whole request instead of being silently dropped.
  */
-function parseModelClaims(raw: unknown, answer: string, provider: "cerebras" | "fake"): RagClaimGrounding[] | undefined {
+function parseModelClaims(raw: unknown, answer: string, provider: RagProviderId): RagClaimGrounding[] | undefined {
   if (raw === undefined) return undefined;
   if (!Array.isArray(raw)) throw invalidModelAnswer(provider);
   const claims: RagClaimGrounding[] = [];
@@ -429,7 +429,7 @@ function annotateClaimSupport(
   });
 }
 
-function invalidModelAnswer(provider: "cerebras" | "fake"): never {
+function invalidModelAnswer(provider: RagProviderId): never {
   throw new RagApplicationError({ code: "RAG_PROVIDER_INVALID_RESPONSE", provider, failureKind: "invalid_response" });
 }
 
