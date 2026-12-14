@@ -4,8 +4,10 @@
 - 日期：2026-12-14
 - 實作工程師／整合：t3（deepseek-v4.1-flash）
 - Owner／審查：t15（Opus 5.5）
-- 分支：`main`（工作區，未 commit、未 push）
-- 結論：**PASS**（規格 6 項驗收全部通過；1 項設計偏離已於 §5 說明）
+- 分支：`feat/r2-d5-ollama-clean`（隔離分支，自 `origin/main @ 797f02c` 建立；代碼 commit `9c1e95e` 為 `90a5e05` 之 cherry-pick）
+- 原始分支：`feat/r2-d5-ollama @ 90a5e05`（保留，未改寫）
+- 狀態：本地 commit；**未 push、未 merge、未 deploy**；OWNER_GATE = HOLD，待 t15 獨立唯讀驗收
+- 結論：**PASS**（規格 6 項驗收全部通過；1 項設計偏離已於 §5 說明；隔離分支複驗見 §9）
 
 ## 1. 分工與產出
 
@@ -42,7 +44,7 @@
 - `packages/ai/src/rag/safe-url.ts`：0 行變更
 - `packages/ai/src/gateway/provider-transport.ts`：0 行變更
 
-> 工作區原有未提交檔 `docs/chatgpt-PM/handoff-20261101-2326.md` 未觸碰。
+> 本分支由 `origin/main` 乾淨建立，不含原工作區的未提交檔（如 `docs/chatgpt-PM/handoff-20261101-2326.md` 之本地修改、`.codex-attachments/`、`scripts/tests/`）。
 
 ## 3. 設計
 
@@ -51,7 +53,9 @@
 - **零回歸**：`OLLAMA_BASE_URL` 未設定時 `ollama.baseUrl === undefined`、`isAvailable() === false`；router 的 default/fallback/backstop 均未加入 `ollama`。
 - **成本**：`priceFor("ollama", model)` 為 `serviceTier: "free"`、所有單價 0、`pricingSource: "local-no-charge"`。
 
-## 4. 驗收證據
+## 4. 驗收證據（原始分支 `feat/r2-d5-ollama @ 90a5e05` 執行結果）
+
+> 隔離分支的重新複驗見 §9，以該節為準。
 
 | 驗收項 | 結果 | 證據 |
 |---|---|---|
@@ -97,7 +101,7 @@ Summary: 7 PASS, 0 FAIL, 0 BLOCKED, 0 SKIP
 2. `createOllamaFetch()` 會緩衝整個回應以套用 4 MiB 上限，**不支援串流**；目前 gateway 為非串流 JSON 路徑，無影響。
 3. `qwen3:0.6b` 為 thinking 模型，`max_tokens` 太小會只產生思考而 `content` 為空（實測 16 tokens 時 `finish=length`、content 空）；smoke 使用足夠 token 預算。
 4. `AiProviderId` 擴大後，admin 的 managed provider 集合以 `Exclude<..., "mock" | "ollama">` 維持原 5 個，避免 ollama 被誤當憑證型 provider。
-5. 未 commit、未 push；分支仍為 `main`。
+5. 代碼已 commit（隔離分支 `9c1e95e`）；未 push、未 merge、未 deploy。原分支 `feat/r2-d5-ollama` 之 `90a5e05` 保留不動。
 
 ## 7. 回復方式
 
@@ -111,3 +115,23 @@ Summary: 7 PASS, 0 FAIL, 0 BLOCKED, 0 SKIP
 3. **身分更正**：實作工程師為 **t3**（deepseek-v4.1-flash）；**t15**（Opus 5.5）為 Owner／審查。本報告 §1 已更正。
 
 修正後驗證：三個受影響專案 typecheck 全過；`packages/ai` 886 tests 全綠；SSRF 回歸 61 tests 全綠；實機 gateway smoke 7/7 PASS（`provider=ollama`、`costMicroUsd=0`）；`git diff --check` 無輸出。
+
+## 9. 隔離分支複驗（2026-12-14）
+
+- 分支：`feat/r2-d5-ollama-clean`；代碼 commit：`9c1e95e`（cherry-pick 自 `90a5e05`，無衝突）
+- 依賴：於新建 worktree 以 `pnpm install --frozen-lockfile` 安裝
+
+| 驗收項 | 結果 | 證據 |
+|---|---|---|
+| `packages/ai` 測試 | PASS | 59 files / **886 tests** passed |
+| Typecheck（`packages/ai`、`packages/schema`、`apps/AI-adm-D1`） | PASS | 三者 `tsc --noEmit` exit 0，0 errors |
+| 地端 Ollama 實機 smoke | PASS | `qwen3:0.6b`，`--gateway`；Summary: **7 PASS, 0 FAIL, 0 BLOCKED, 0 SKIP** |
+| Mock fallback | disabled | smoke 以關閉 mock fallback 之 `AiGateway` 執行，回 `provider=ollama`、`costMicroUsd=0` |
+| SSRF／精確 endpoint／重導拒絕 | PASS | `packages/ai/test/gateway/ollama-transport.test.ts`、`ollama-provider.test.ts`、`ollama-integration.test.ts`、`ollama-pricing.test.ts` 與 `test/rag`（含 SSRF adversarial）：19 files / 232 tests passed；`assertConfiguredOllamaUrl` 要求 origin 與管理員設定完全相同、無 userinfo／query／hash、path 不逃逸；`fetch` 採 `redirect: "error"` |
+| 回應上限 | 4 MiB | 常數 `MAX_OLLAMA_RESPONSE_BYTES = 4 * 1024 * 1024`；測試 `rejects responses larger than the 4 MiB cap` 通過 |
+| 預設停用 | PASS | `OLLAMA_BASE_URL` 未設時 `baseUrl === undefined`、`isAvailable() === false`；`.env.example` 中該行為註解 |
+| SSRF 核心檔 | 0 變更 | `packages/ai/src/rag/safe-url.ts`、`packages/ai/src/gateway/provider-transport.ts` 相對 `797f02c` 無 diff |
+| `git diff --check` | PASS | 無輸出 |
+
+- 範圍：`origin/main...HEAD` 僅含 19 個 R2-D5 相關檔案；不含 `bf21c99`、`cff0962`；diff 掃描未發現憑證或 token 樣式字串。
+- 未 push、未 merge、未 deploy；等待 t15 獨立唯讀驗收。
