@@ -7,7 +7,8 @@ import { useAdminAuth } from "../../admin-auth";
 /** Sticky white top bar: hamburger, configurable brand (name + logo), home. */
 export function AdminTopBar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const { settings } = useAppearance();
-  const brandName = displayBrand(settings.systemName);
+  const brand = displayBrand(settings.systemName);
+  const brandName = brand === "iBrain AI" ? "AiQuest" : brand;
   const { user, logout } = useAdminAuth();
   const [logoFailed, setLogoFailed] = useState(false);
 
