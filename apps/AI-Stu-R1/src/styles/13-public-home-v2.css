@@ -74,6 +74,7 @@
   display: inline-flex; align-items: center; gap: 8px; color: #5969c7; font-size: 12px; font-weight: 800;
   letter-spacing: .12em; text-transform: uppercase;
 }
+.public-hero .public-eyebrow { text-transform: none; }
 .public-eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; opacity: .5; }
 .public-hero h1 {
   position: relative; z-index: 1; margin: 18px 0 12px; color: #17233d; font-size: clamp(38px, 6vw, 70px);

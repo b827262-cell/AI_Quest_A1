@@ -37,7 +37,7 @@ export function PublicHero({
     <section className="public-hero" aria-labelledby="public-home-heading">
       <div className="public-hero-orbit public-hero-orbit-one" />
       <div className="public-hero-orbit public-hero-orbit-two" />
-      <span className="public-eyebrow">智慧學習入口 · iBrain AI</span>
+      <span className="public-eyebrow">智慧學習入口 · AiQuest</span>
       <h1 id="public-home-heading">
         {history.studentName ? `${history.studentName}，${config.homeGreeting}` : config.homeGreeting}
       </h1>

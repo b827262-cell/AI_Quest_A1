@@ -15,7 +15,8 @@ function BrandMark() {
 }
 
 export function PublicHomeHeader({ config, studentName }: { config: PublicSiteConfig; studentName: string }) {
-  const siteTitle = displayBrand(config.siteTitle);
+  const brand = displayBrand(config.siteTitle);
+  const siteTitle = brand === "iBrain AI" ? "AiQuest" : brand;
   return (
     <header className="public-home-header">
       <Link to="/" className="public-brand-link" aria-label={`${siteTitle} 首頁`}>
